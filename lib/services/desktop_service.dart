@@ -1,0 +1,92 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'package:flutter_libserialport/flutter_libserialport.dart' as fsp;
+import 'debug_logger.dart';
+import 'service_interface.dart';
+
+class DesktopSerialService extends SerialServiceInterface {
+  final StreamController<Uint8List> _dataStreamController = StreamController<Uint8List>.broadcast();
+  StreamSubscription? _streamSubscription;
+  fsp.SerialPort? _port;
+  bool _isConnected = false;
+
+  @override
+  Stream<Uint8List> get dataStream => _dataStreamController.stream;
+
+  @override
+  bool get isConnected => _isConnected;
+
+  @override
+  Future<List<PortInfo>> getAvailablePorts() async {
+    try {
+      final available = fsp.SerialPort.availablePorts;
+      return available.map((address) {
+        final port = fsp.SerialPort(address);
+        final descriptiveName = port.description ?? port.productName ?? '($address)';
+        final info = PortInfo(
+          name: descriptiveName,
+          address: address,
+          vendorId: port.vendorId,
+          productId: port.productId,
+        );
+        port.dispose();
+        return info;
+      }).toList();
+    } catch (e) {
+      DebugLogger.instance.log('DesktopSerialService', 'Error listing ports: $e');
+      return [];
+    }
+  }
+
+  @override
+  Future<bool> connect(PortInfo portInfo) async {
+    try {
+      _port = fsp.SerialPort(portInfo.address);
+      if (!_port!.open(mode: fsp.SerialPortMode.readWrite)) return false;
+
+      final config = fsp.SerialPortConfig()
+        ..baudRate = 115200
+        ..bits = 8
+        ..parity = fsp.SerialPortParity.none
+        ..stopBits = 1;
+      _port!.config = config;
+
+      final reader = fsp.SerialPortReader(_port!);
+      _streamSubscription = reader.stream.listen(_dataStreamController.add);
+      _isConnected = true;
+      DebugLogger.instance.log('DesktopSerialService', "Connected to ${portInfo.name}");
+      return true;
+    } catch (e) {
+      DebugLogger.instance.log('DesktopSerialService', "Connection error: $e");
+      await disconnect();
+      return false;
+    }
+  }
+
+  @override
+  Future<void> disconnect() async {
+    await _streamSubscription?.cancel();
+    _streamSubscription = null;
+    _port?.close();
+    _port?.dispose();
+    _port = null;
+    _isConnected = false;
+  }
+
+  @override
+  Future<bool> write(Uint8List data) async {
+    if (!_isConnected || _port == null) return false;
+    try {
+      return _port!.write(data) == data.length;
+    } catch (e) {
+      DebugLogger.instance.log('DesktopSerialService', "Write Error: $e");
+      return false;
+    }
+  }
+
+  @override
+  void dispose() {
+    disconnect();
+    _dataStreamController.close();
+  }
+}

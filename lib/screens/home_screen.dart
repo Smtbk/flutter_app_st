@@ -1,0 +1,217 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import '../providers/device_provider.dart';
+import '../widgets/port_selection_dialog.dart';
+import '../widgets/debug_logger_view.dart';
+
+
+const List<String> sfLabels500 = ["Mix 9/8", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10"];
+const List<String> sfLabels812 = ["Mix 10/9/8", "Mix 10/9/8/7", "Mix 8/7", "Mix 10/9", "SF 5", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10", "SF 11"];
+
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final deviceState = ref.watch(deviceProvider);
+    final deviceNotifier = ref.read(deviceProvider.notifier);
+
+    final bool is500kHz = deviceState.switchBW;
+    final double sliderMin = (!is500kHz && deviceState.softVersion < 0x0105) ? 2.0 : 0.0;
+    final double sliderMax = is500kHz ? 5.0 : 10.0;
+    final int sliderDivisions = (sliderMax - sliderMin).toInt();
+    final List<String> sliderLabels = is500kHz ? sfLabels500 : sfLabels812;
+    final int sliderIndex = deviceState.sliderPosition.round().clamp(0, sliderLabels.length - 1);
+    
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('SOSC Tuner'),
+        actions: [
+          if (kIsWeb)
+            TextButton.icon(
+              icon: const Icon(Icons.usb),
+              label: const Text('Request Device'),
+              onPressed: () => ref.read(deviceProvider.notifier).requestWebAppDevice(),
+            ),
+          if (!kIsWeb)
+            TextButton.icon(
+              onPressed: () {
+                if (deviceState.availablePorts.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
+                  );
+                  return;
+                }
+                showPortSelectionDialog(
+                  context: context,
+                  ports: deviceState.availablePorts,
+                  onPortSelected: (portName) {
+                    deviceNotifier.connect(portName);
+                  },
+                );
+              },
+              icon: Icon(
+                deviceState.isConnected ? Icons.usb : Icons.usb_off,
+                color: deviceState.isConnected ? Colors.green : Theme.of(context).colorScheme.onSurface,
+              ),
+              label: Text(
+                deviceState.connectedPort?.name ?? 'Не подключено',
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+              ),
+            ),
+        ],
+      ),
+      body: Column(
+        children: [ 
+          Expanded(
+            flex: 3, // Основной контент занимает 3/4 экрана
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: _buildContent(context, deviceState, deviceNotifier, sliderMin, sliderMax, sliderDivisions, sliderLabels, sliderIndex),
+              ),
+            ),
+          ),
+          if (kDebugMode) ...[
+            const Divider(height: 1),
+            // Expanded, чтобы логгер занял оставшееся место
+            const Expanded(
+              flex: 1, // Логгер занимает 1/4 экрана
+              child: DebugLoggerView(),
+            ),
+          ]
+        ]
+      ),
+    );
+  }
+
+  // Вспомогательный метод для построения основного контента, чтобы не загромождать build.
+  Widget _buildContent(
+      BuildContext context,
+      DeviceState deviceState,
+      DeviceNotifier deviceNotifier,
+      double sliderMin,
+      double sliderMax,
+      int sliderDivisions,
+      List<String> sliderLabels,
+      int sliderIndex,
+    ) {
+    if (!deviceState.isConnected) {
+      return const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.link_off, size: 150, color: Colors.grey),
+          SizedBox(height: 16),
+          Text('Устройство не подключено', style: TextStyle(fontSize: 18)),
+        ],
+      );
+    }
+
+    if (deviceState.isLoading) {
+      return const CircularProgressIndicator();
+    }
+
+    if (!deviceState.isDevicePowerOn) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Card(
+            color: Theme.of(context).colorScheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(
+                'Подключите питание устройства',
+                style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const CircularProgressIndicator(),
+        ],
+      );
+    }
+    
+    // Основной UI, когда все подключено и работает
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Панель с переключателями (аналог Card в Compose)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const Text('Установка параметров', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Диод'),
+                    Switch(
+                      value: deviceState.ledState,
+                      onChanged: (value) => deviceNotifier.setLed(value),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Переключение полосы'),
+                    Switch(
+                      value: deviceState.switchBW,
+                      onChanged: (value) => deviceNotifier.setRange(value),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Лейбл для слайдера
+        SizedBox(
+          height: 64,
+          child: Center(
+            child: Text(
+              sliderLabels[sliderIndex],
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+
+        // Слайдер
+        Slider(
+          value: deviceState.sliderPosition.clamp(sliderMin, sliderMax),
+          min: sliderMin,
+          max: sliderMax,
+          divisions: sliderDivisions > 0 ? sliderDivisions : null, // divisions must be > 0
+          label: sliderLabels[sliderIndex],
+          onChanged: (value) {
+            deviceNotifier.updateSliderPosition(value);
+          },
+          onChangeEnd: (value) {
+            // Это аналог `onValueChangeFinished`
+            deviceNotifier.setSsRate(value.round());
+          },
+        ),
+
+        const SizedBox(height: 16),
+        
+        // Кнопка сохранения
+        ElevatedButton(
+          onPressed: () {
+            deviceNotifier.writeToMemory();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Значения регистров сохранены!')),
+            );
+          },
+          child: const Text('Сохранить'),
+        ),
+      ],
+    );
+  }
+}
