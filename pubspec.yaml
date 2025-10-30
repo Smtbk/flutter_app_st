@@ -38,6 +38,7 @@ dependencies:
   logger: ^2.6.2
   flutter_riverpod: ^3.0.3
   serial: ^0.0.7+1
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
