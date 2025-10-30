@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
+import 'package:sosc_tuner/services/command_builder.dart';
 import 'package:web/web.dart' as web;
 
 import 'package:serial/serial.dart';
@@ -129,6 +130,7 @@ class WebSerialService implements SerialServiceInterface {
     try {
       // Конвертируем Dart Uint8List в JS-совместимый JSUint8Array
       await writer.write(data.toJS).toDart;
+      DebugLogger.instance.log('WebSerialService', "Write command: ${data.toHexString()}");
       return true;
     } catch (e) {
       DebugLogger.instance.log('WebSerialService', "Write error: $e");

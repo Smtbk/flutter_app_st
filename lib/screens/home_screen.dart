@@ -120,7 +120,7 @@ class HomeScreen extends ConsumerWidget {
       );
     }
 
-    if (deviceState.isLoading) {
+    if (deviceState.isLoading || !deviceState.isInitialized) {
       return const CircularProgressIndicator();
     }
 

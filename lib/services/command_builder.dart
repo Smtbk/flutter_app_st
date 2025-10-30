@@ -53,7 +53,7 @@ class CommandBuilder {
       crc ^= byte;
       for (int i = 0; i < 8; i++) {
         crc = (crc & 0x80) != 0 ? (crc << 1) ^ _CRC_POLY : (crc << 1);
-        crc &= 0xFF; // Ограничиваем до 8 бит
+        crc &= 0xFF;
       }
     }
     return crc ^ _CRC_XOR_OUT;

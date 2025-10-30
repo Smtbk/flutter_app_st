@@ -16,6 +16,7 @@ class DeviceState {
   final bool ledState;
   final bool switchBW;
   final double sliderPosition;
+  final bool isInitialized;
   final int softVersion;
 
   const DeviceState({
@@ -27,6 +28,7 @@ class DeviceState {
     this.ledState = false,
     this.switchBW = false,
     this.sliderPosition = 2.0,
+    this.isInitialized = false,
     this.softVersion = 0,
   });
 
@@ -41,6 +43,7 @@ class DeviceState {
     bool? ledState,
     bool? switchBW,
     double? sliderPosition,
+    bool? isInitialized,
     int? softVersion,
   }) {
     return DeviceState(
@@ -52,6 +55,7 @@ class DeviceState {
       ledState: ledState ?? this.ledState,
       switchBW: switchBW ?? this.switchBW,
       sliderPosition: sliderPosition ?? this.sliderPosition,
+      isInitialized: isInitialized ?? this.isInitialized,
       softVersion: softVersion ?? this.softVersion,
     );
   }
@@ -63,10 +67,12 @@ class DeviceNotifier extends Notifier<DeviceState> {
   StreamSubscription? _dataSubscription;
   Timer? _periodicCheckTimer;
 
+  final List<int> _receiveBuffer = [];
+
   @override
   DeviceState build() {
     _serialService = ref.watch(serialServiceProvider);
-    _dataSubscription = _serialService.dataStream.listen(_onDataReceived);
+    _dataSubscription = _serialService.dataStream.listen(_onDataChunkReceived);
     _startPeriodicChecks();
     ref.onDispose(() {
       _dataSubscription?.cancel();
@@ -75,49 +81,73 @@ class DeviceNotifier extends Notifier<DeviceState> {
     return const DeviceState();
   }
 
-  Future<void> connect(PortInfo? port) async { // <-- Принимаем PortInfo
+  Future<void> connect(PortInfo? port) async {
     state = state.copyWith(isLoading: true, error: () => null);
-
     final connectedPortInfo = await _serialService.connect(port);
     
     if (connectedPortInfo != null) {
-      // Успех! Обновляем состояние с полученным PortInfo
       state = state.copyWith(isLoading: false, connectedPort: () => connectedPortInfo);
-      _checkDeviceStatus(); // Запускаем основную логику!
+      _checkDeviceStatus();
     } else {
-      // Ошибка
       state = state.copyWith(isLoading: false, error: () => "Не удалось подключиться");
     }
   }
 
-  void _onDataReceived(Uint8List data) {
-    DebugLogger.instance.log('DeviceNotifier', 'Received: ${data.toHexString()}');
-    if (data.isNotEmpty && data[0] == 0xF0) {
-      if (!state.isDevicePowerOn) {
-        DebugLogger.instance.log('DeviceNotifier', 'Device powered ON. Starting initialization.');
-        state = state.copyWith(isDevicePowerOn: true);
-        _performInitialization();
-      }
-      return;
-    }
-    final response = CommandBuilder.parseResponse(data);
-    if (response == null) return;
+  void _onDataChunkReceived(Uint8List data) {
+    DebugLogger.instance.log('DeviceNotifier', 'Received chunk: ${data.toHexString()}');
+    _receiveBuffer.addAll(data);
+    _processBuffer();
+  }
 
-    DebugLogger.instance.log('DeviceNotifier', 'Parsed response: $response');
-    final (regName, value) = response;
-    switch (regName) {
-      case "USER_LED":
-        state = state.copyWith(ledState: value == 1);
-        break;
-      case "SS_RATE":
-        state = state.copyWith(sliderPosition: value.toDouble());
-        break;
-      case "RANGE":
-        state = state.copyWith(switchBW: value == 1);
-        break;
-      case "SOFT_VERSION":
-        state = state.copyWith(softVersion: value);
-        break;
+  void _processBuffer() {
+    while (true) {
+      final startIndex = _receiveBuffer.indexOf(0xF0);
+      if (startIndex == -1) break;
+      if (startIndex > 0) {
+        _receiveBuffer.removeRange(0, startIndex);
+      }
+      if (_receiveBuffer.length >= 4) {
+        final packet = Uint8List.fromList(_receiveBuffer.sublist(0, 4));
+        _receiveBuffer.removeRange(0, 4);
+        
+        final response = CommandBuilder.parseResponse(packet);
+        
+        if (response != null) {
+          // --- НАЧАЛО ИЗМЕНЕНИЙ ---
+          // Если это первый успешный ответ, значит питание появилось.
+          // Запускаем полную инициализацию!
+          if (!state.isDevicePowerOn) {
+            DebugLogger.instance.log('DeviceNotifier', 'Device power detected. Starting initialization.');
+            state = state.copyWith(isDevicePowerOn: true);
+            _performInitialization();
+            // Прерываем обработку текущего пакета, т.к. инициализация
+            // запросит все данные заново и более упорядоченно.
+            continue; 
+          }
+          // --- КОНЕЦ ИЗМЕНЕНИЙ ---
+
+          DebugLogger.instance.log('DeviceNotifier', 'Parsed response: $response');
+          final (regName, value) = response;
+          switch (regName) {
+            case "USER_LED":
+              state = state.copyWith(ledState: value == 1);
+              break;
+            case "SS_RATE":
+              state = state.copyWith(sliderPosition: value.toDouble());
+              break;
+            case "RANGE":
+              state = state.copyWith(switchBW: value == 1);
+              break;
+            case "SOFT_VERSION":
+              state = state.copyWith(softVersion: value);
+              break;
+          }
+        } else {
+          DebugLogger.instance.log('DeviceNotifier', 'Parser rejected packet: ${packet.toHexString()}');
+        }
+        continue;
+      }
+      break;
     }
   }
 
@@ -152,11 +182,22 @@ class DeviceNotifier extends Notifier<DeviceState> {
   }
 
   Future<void> _performInitialization() async {
+    state = state.copyWith(isInitialized: false);
+
+    await _sendCommandAndWait(CommandBuilder.buildCommand("RANGE"));
+    await Future.delayed(const Duration(milliseconds: 100));
+
     await _sendCommandAndWait(CommandBuilder.buildCommand("SS_RATE"));
     await Future.delayed(const Duration(milliseconds: 100));
+
     await _sendCommandAndWait(CommandBuilder.buildCommand("USER_LED"));
     await Future.delayed(const Duration(milliseconds: 100));
+
     await _sendCommandAndWait(CommandBuilder.buildCommand("SOFT_VERSION"));
+    await Future.delayed(const Duration(milliseconds: 100));
+
+    state = state.copyWith(isInitialized: true);
+    DebugLogger.instance.log('DeviceNotifier', 'Initialization sequence complete.');
   }
 
   Future<void> _sendCommandAndWait(Uint8List? command) async {
@@ -170,16 +211,19 @@ class DeviceNotifier extends Notifier<DeviceState> {
     state = state.copyWith(
       isLoading: false,
       isDevicePowerOn: false,
+      isInitialized: false,
       connectedPort: () => null,
     );
   }
 
   void setLed(bool value) {
+    state = state.copyWith(ledState: value);
     final command = CommandBuilder.buildCommand("USER_LED", value: value ? 1 : 0, write: true);
     _sendCommandAndWait(command);
   }
 
   void setRange(bool value) {
+    state = state.copyWith(switchBW: value);
     final command = CommandBuilder.buildCommand("RANGE", value: value ? 1 : 0, write: true);
     _sendCommandAndWait(command);
   }
