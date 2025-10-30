@@ -72,7 +72,20 @@ class DeviceNotifier extends Notifier<DeviceState> {
   @override
   DeviceState build() {
     _serialService = ref.watch(serialServiceProvider);
-    _dataSubscription = _serialService.dataStream.listen(_onDataChunkReceived);
+    _dataSubscription = _serialService.dataStream.listen(
+      _onDataChunkReceived,
+      onError: (error) { // Обработчик ошибок
+        DebugLogger.instance.log('DeviceNotifier', 'Stream error: $error. Disconnecting.');
+        disconnect();
+      },
+      onDone: () { // Обработчик завершения потока
+        DebugLogger.instance.log('DeviceNotifier', 'Stream closed. Disconnecting.');
+        // Вызываем disconnect только если мы все еще считаем себя подключенными
+        if (state.isConnected) {
+          disconnect();
+        }
+      },
+    );
     _startPeriodicChecks();
     ref.onDispose(() {
       _dataSubscription?.cancel();
@@ -99,8 +112,25 @@ class DeviceNotifier extends Notifier<DeviceState> {
     _processBuffer();
   }
 
+  void _handlePowerOff() {
+    DebugLogger.instance.log('DeviceNotifier', 'Power-off signal received.');
+    state = state.copyWith(
+      isDevicePowerOn: false,
+      isInitialized: false,
+    );
+  }
+
   void _processBuffer() {
     while (true) {
+      if (_receiveBuffer.isEmpty) {
+        break;
+      }
+      if (_receiveBuffer[0] == 0x00) {
+        _handlePowerOff();
+        _receiveBuffer.removeAt(0);
+        continue; 
+      }
+
       final startIndex = _receiveBuffer.indexOf(0xF0);
       if (startIndex == -1) break;
       if (startIndex > 0) {
@@ -113,18 +143,12 @@ class DeviceNotifier extends Notifier<DeviceState> {
         final response = CommandBuilder.parseResponse(packet);
         
         if (response != null) {
-          // --- НАЧАЛО ИЗМЕНЕНИЙ ---
-          // Если это первый успешный ответ, значит питание появилось.
-          // Запускаем полную инициализацию!
           if (!state.isDevicePowerOn) {
             DebugLogger.instance.log('DeviceNotifier', 'Device power detected. Starting initialization.');
             state = state.copyWith(isDevicePowerOn: true);
             _performInitialization();
-            // Прерываем обработку текущего пакета, т.к. инициализация
-            // запросит все данные заново и более упорядоченно.
             continue; 
           }
-          // --- КОНЕЦ ИЗМЕНЕНИЙ ---
 
           DebugLogger.instance.log('DeviceNotifier', 'Parsed response: $response');
           final (regName, value) = response;
