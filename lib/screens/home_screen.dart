@@ -29,38 +29,49 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('SOSC Tuner'),
         actions: [
-          if (kIsWeb)
-            TextButton.icon(
-              icon: const Icon(Icons.usb),
-              label: const Text('Request Device'),
-              onPressed: () => ref.read(deviceProvider.notifier).requestWebAppDevice(),
-            ),
-          if (!kIsWeb)
-            TextButton.icon(
-              onPressed: () {
-                if (deviceState.availablePorts.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
-                  );
+          TextButton.icon(
+            onPressed: () async { // Делаем обработчик асинхронным
+              // Если уже подключены, предлагаем отключиться
+              if (deviceState.isConnected) {
+                await deviceNotifier.disconnect();
+                return;
+              }
+
+              // Если мы в вебе и нет ранее разрешенных портов,
+              // вызываем connect(null), чтобы инициировать диалог запроса нового порта.
+              if (kIsWeb && deviceState.availablePorts.isEmpty) {
+                  await deviceNotifier.connect(null); 
                   return;
-                }
-                showPortSelectionDialog(
-                  context: context,
-                  ports: deviceState.availablePorts,
-                  onPortSelected: (portName) {
-                    deviceNotifier.connect(portName);
-                  },
+              }
+
+              // Стандартная логика для десктопа, Android и веба (если порты уже есть)
+              if (deviceState.availablePorts.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
                 );
-              },
-              icon: Icon(
-                deviceState.isConnected ? Icons.usb : Icons.usb_off,
-                color: deviceState.isConnected ? Colors.green : Theme.of(context).colorScheme.onSurface,
-              ),
-              label: Text(
-                deviceState.connectedPort?.name ?? 'Не подключено',
-                style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-              ),
+                return;
+              }
+
+              // Показываем наш кастомный диалог выбора порта
+              showPortSelectionDialog(
+                context: context,
+                ports: deviceState.availablePorts,
+                onPortSelected: (port) { // onPortSelected теперь возвращает PortInfo
+                  deviceNotifier.connect(port);
+                },
+              );
+            },
+            icon: Icon(
+              deviceState.isConnected ? Icons.usb : Icons.usb_off,
+              color: deviceState.isConnected ? Colors.green : Theme.of(context).colorScheme.onSurface,
             ),
+            label: Text(
+              deviceState.isConnected 
+                ? 'Отключить' 
+                : deviceState.connectedPort?.name ?? 'Не подключено',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            ),
+          ),
         ],
       ),
       body: Column(
@@ -185,6 +196,7 @@ class HomeScreen extends ConsumerWidget {
 
         // Слайдер
         Slider(
+          year2023: false,
           value: deviceState.sliderPosition.clamp(sliderMin, sliderMax),
           min: sliderMin,
           max: sliderMax,

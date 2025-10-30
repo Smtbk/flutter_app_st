@@ -39,10 +39,10 @@ class DesktopSerialService extends SerialServiceInterface {
   }
 
   @override
-  Future<bool> connect(PortInfo portInfo) async {
+  Future<PortInfo?> connect(PortInfo? portInfo) async {
     try {
-      _port = fsp.SerialPort(portInfo.address);
-      if (!_port!.open(mode: fsp.SerialPortMode.readWrite)) return false;
+      _port = fsp.SerialPort(portInfo!.address);
+      if (!_port!.open(mode: fsp.SerialPortMode.readWrite)) return null;
 
       final config = fsp.SerialPortConfig()
         ..baudRate = 115200
@@ -55,11 +55,12 @@ class DesktopSerialService extends SerialServiceInterface {
       _streamSubscription = reader.stream.listen(_dataStreamController.add);
       _isConnected = true;
       DebugLogger.instance.log('DesktopSerialService', "Connected to ${portInfo.name}");
-      return true;
+      
+      return portInfo;
     } catch (e) {
       DebugLogger.instance.log('DesktopSerialService', "Connection error: $e");
       await disconnect();
-      return false;
+      return null;
     }
   }
 

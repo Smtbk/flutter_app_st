@@ -12,7 +12,7 @@ class UnsupportedSerialService extends SerialServiceInterface {
   Future<List<PortInfo>> getAvailablePorts() async => [];
 
   @override
-  Future<bool> connect(PortInfo portInfo) async => false;
+  Future<PortInfo?> connect(PortInfo? portInfo) async => null;
 
   @override
   Future<void> disconnect() async {}

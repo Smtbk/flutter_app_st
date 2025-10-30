@@ -49,19 +49,20 @@ class AndroidSerialService extends SerialServiceInterface {
   }
 
   @override
-  Future<bool> connect(PortInfo portInfo) async {
+  Future<PortInfo?> connect(PortInfo? portInfo) async {
     try {
-      final deviceId = portInfo.extras['deviceId'];
+      final deviceId = portInfo!.extras['deviceId'];
       final portIndex = portInfo.extras['portIndex'];
-      if (deviceId == null || portIndex == null) return false;
+      if (deviceId == null || portIndex == null) return null;
 
       await _methodChannel.invokeMethod('connect', {'deviceId': deviceId, 'portIndex': portIndex});
       _isConnected = true;
-      return true;
+      
+      return portInfo;
     } on PlatformException catch (e) {
       DebugLogger.instance.log('AndroidSerialService', "Connection failed: ${e.message}");
       _isConnected = false;
-      return false;
+      return null;
     }
   }
 

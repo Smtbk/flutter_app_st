@@ -75,15 +75,18 @@ class DeviceNotifier extends Notifier<DeviceState> {
     return const DeviceState();
   }
 
-  Future<void> connect(PortInfo port) async { // <-- Принимаем PortInfo
+  Future<void> connect(PortInfo? port) async { // <-- Принимаем PortInfo
     state = state.copyWith(isLoading: true, error: () => null);
 
-    final success = await _serialService.connect(port);
-    if (success) {
-      state = state.copyWith(isLoading: false, connectedPort: () => port);
-      _checkDeviceStatus();
+    final connectedPortInfo = await _serialService.connect(port);
+    
+    if (connectedPortInfo != null) {
+      // Успех! Обновляем состояние с полученным PortInfo
+      state = state.copyWith(isLoading: false, connectedPort: () => connectedPortInfo);
+      _checkDeviceStatus(); // Запускаем основную логику!
     } else {
-      state = state.copyWith(isLoading: false, error: () => "Не удалось подключиться к ${port.name}");
+      // Ошибка
+      state = state.copyWith(isLoading: false, error: () => "Не удалось подключиться");
     }
   }
 

@@ -34,7 +34,7 @@ abstract class SerialServiceInterface {
   Future<List<PortInfo>> getAvailablePorts();
 
   /// Подключается к указанному порту.
-  Future<bool> connect(PortInfo portInfo);
+  Future<PortInfo?> connect(PortInfo? portInfo);
 
   /// Отключается от текущего порта.
   Future<void> disconnect();
@@ -48,7 +48,7 @@ abstract class SerialServiceInterface {
   }
 
   /// (Для Веба) Подключается к новому устройству, полученному из requestNewDevice.
-  Future<bool> connectToNewDevice(dynamic deviceHandle) {
+  Future<PortInfo?> connectToNewDevice(dynamic deviceHandle) {
     throw UnimplementedError('This method is only available on the web platform.');
   }
 

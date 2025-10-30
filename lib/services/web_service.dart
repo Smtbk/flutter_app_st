@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
-import 'package:web/web.dart' as web show window;
+import 'package:web/web.dart' as web;
 
 import 'package:serial/serial.dart';
 
@@ -46,7 +46,7 @@ class WebSerialService implements SerialServiceInterface {
   }
 
   @override
-  Future<bool> connect(PortInfo? portInfo) async {
+  Future<PortInfo?> connect(PortInfo? portInfo) async {
     await disconnect(); // Сначала отключаемся от всего
     try {
       SerialPort port;
@@ -55,8 +55,6 @@ class WebSerialService implements SerialServiceInterface {
         DebugLogger.instance.log('WebSerialService', "Connecting to existing port...");
       } else {
         DebugLogger.instance.log('WebSerialService', "Requesting new port from user...");
-        // Это покажет диалог браузера. Фильтры здесь не поддерживаются,
-        // но это и не нужно, так как пользователь сам выбирает.
         port = await web.window.navigator.serial.requestPort().toDart;
       }
 
@@ -65,11 +63,20 @@ class WebSerialService implements SerialServiceInterface {
 
       DebugLogger.instance.log('WebSerialService', "Port opened. Starting read loop...");
       _startReadLoop();
-      return true;
+
+      // Создаем и возвращаем PortInfo для нового подключения
+      final info = _port!.getInfo();
+      return PortInfo(
+        name: 'Web Serial (VID:${info.usbVendorId})',
+        address: 'web-${info.usbVendorId}-${info.usbProductId}',
+        vendorId: info.usbVendorId,
+        productId: info.usbProductId,
+        extras: {'port': _port},
+      );
     } catch (e) {
       DebugLogger.instance.log('WebSerialService', "Failed to connect: $e");
       _port = null;
-      return false;
+      return null;
     }
   }
 
@@ -78,7 +85,7 @@ class WebSerialService implements SerialServiceInterface {
     _isReading = true;
 
     try {
-      final reader = _port!.readable!.getReader();
+      final reader = _port!.readable!.getReader() as web.ReadableStreamDefaultReader;
       while (_isReading && isConnected) {
         final result = await reader.read().toDart;
         final data = result.value;
@@ -144,11 +151,11 @@ class WebSerialService implements SerialServiceInterface {
   }
 
   @override
-  Future<bool> connectToNewDevice(dynamic deviceHandle) {
+  Future<PortInfo?> connectToNewDevice(dynamic deviceHandle) async {
     if (deviceHandle is PortInfo) {
       return connect(deviceHandle);
     }
-    return Future.value(false);
+    return null;
   }
 }
 
