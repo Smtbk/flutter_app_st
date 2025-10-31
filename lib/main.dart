@@ -18,7 +18,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
       darkTheme: ThemeData.dark(useMaterial3: true),
-      themeMode: ThemeMode.system, // Адаптивная тема
+      themeMode: ThemeMode.system,
       home: const HomeScreen(),
     );
   }

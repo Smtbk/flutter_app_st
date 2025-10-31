@@ -43,6 +43,7 @@ dependencies:
   serial: ^0.0.7+1
   web: ^1.1.1
   intl: ^0.20.2
+  enough_convert: ^1.6.0
 
 dev_dependencies:
   flutter_test:

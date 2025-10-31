@@ -2,6 +2,8 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#pragma execution_character_set("utf-8")
+
 #include "flutter_window.h"
 #include "utils.h"
 
