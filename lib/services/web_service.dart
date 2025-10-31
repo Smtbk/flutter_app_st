@@ -3,17 +3,16 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 import 'package:sosc_tuner/services/command_builder.dart';
 import 'package:web/web.dart' as web;
-
 import 'package:serial/serial.dart';
-
 import 'package:sosc_tuner/services/debug_logger.dart';
 import 'service_interface.dart';
+
 
 class WebSerialService implements SerialServiceInterface {
   final StreamController<Uint8List> _dataStreamController = StreamController<Uint8List>.broadcast();
   SerialPort? _port;
   bool _isReading = false;
-  // Для Web Serial API нам не нужно хранить хэндл, сам объект порта - это и есть хэндл.
+  
 
   @override
   Stream<Uint8List> get dataStream => _dataStreamController.stream;

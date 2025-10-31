@@ -1,0 +1,3 @@
+arb-dir: lib/l10n # Папка, где будут храниться файлы с переводами
+template-arb-file: app_en.arb # Файл-шаблон (обычно на английском)
+output-localization-file: app_localizations.dart # Файл, который будет сгенерирован для локализаций
