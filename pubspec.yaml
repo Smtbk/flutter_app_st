@@ -1,5 +1,4 @@
 name: sosc_tuner
-pubspec_name: "SoscTuner"
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -114,8 +113,6 @@ inno_bundle:
   publisher: User068
   name: "SoscTuner"
   version: "1.1.9"
-  app_name: "SoscTuner"
-  pubspec_name: "SoscTuner"
   languages:
     - english
     - russian
