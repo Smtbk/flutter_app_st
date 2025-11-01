@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../values/app_strings.dart';
 import '../providers/device_provider.dart';
 import '../widgets/port_selection_dialog.dart';
 import '../widgets/debug_logger_view.dart';
 
 
-const List<String> sfLabels500 = ["Mix 9/8", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10"];
-const List<String> sfLabels812 = ["Mix 10/9/8", "Mix 10/9/8/7", "Mix 8/7", "Mix 10/9", "SF 5", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10", "SF 11"];
+// const List<String> sfLabels500 = ["Mix 9/8", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10"];
+// const List<String> sfLabels812 = ["Mix 10/9/8", "Mix 10/9/8/7", "Mix 8/7", "Mix 10/9", "SF 5", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10", "SF 11"];
 
 
 class HomeScreen extends ConsumerWidget {
@@ -22,7 +23,7 @@ class HomeScreen extends ConsumerWidget {
     final double sliderMin = (!is500kHz && deviceState.softVersion < 0x0105) ? 2.0 : 0.0;
     final double sliderMax = is500kHz ? 5.0 : 10.0;
     final int sliderDivisions = (sliderMax - sliderMin).toInt();
-    final List<String> sliderLabels = is500kHz ? sfLabels500 : sfLabels812;
+    final List<String> sliderLabels = is500kHz ? AppStrings.sfLabels500 : AppStrings.sfLabels812;
     final int sliderIndex = deviceState.sliderPosition.round().clamp(0, sliderLabels.length - 1);
     
     return Scaffold(
@@ -144,12 +145,12 @@ class HomeScreen extends ConsumerWidget {
       );
     }
     
-    // Основной UI, когда все подключено и работает
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // Панель с переключателями (аналог Card в Compose)
-        Card(
+        Text('Версия ПО: 0x${deviceState.softVersion.toRadixString(16).padLeft(4, '0')}', style: TextStyle(fontSize: 16)),
+        const SizedBox(height: 16),
+        if (kDebugMode) Card(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -184,7 +185,7 @@ class HomeScreen extends ConsumerWidget {
 
         // Лейбл для слайдера
         SizedBox(
-          height: 64,
+          height: 96,
           child: Center(
             child: Text(
               sliderLabels[sliderIndex],

@@ -1,7 +1,0 @@
-{
-  "@@locale": "ru",
-  "appTitle": "SOSC Tuner",
-  "disconnect": "Отключить",
-  "connect": "Не подключено",
-  "noDevicesFound": "Устройства не найдены. Подключите кабель."
-}

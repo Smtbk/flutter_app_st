@@ -1,4 +1,5 @@
 name: sosc_tuner
+pubspec_name: "SoscTuner"
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -16,7 +17,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.8+1
+version: 1.1.9+1
 
 environment:
   sdk: ^3.9.2
@@ -42,7 +43,6 @@ dependencies:
   flutter_riverpod: ^3.0.3
   serial: ^0.0.7+1
   web: ^1.1.1
-  intl: ^0.20.2
   enough_convert: ^1.6.0
 
 dev_dependencies:
@@ -56,6 +56,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  inno_bundle: ^0.11.2
 
 flutter_launcher_icons:
   android: true
@@ -107,3 +108,14 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+inno_bundle:
+  id: 5f0849a0-b70a-11f0-b76d-8d273a649890
+  publisher: User068
+  name: "SoscTuner"
+  version: "1.1.9"
+  app_name: "SoscTuner"
+  pubspec_name: "SoscTuner"
+  languages:
+    - english
+    - russian
