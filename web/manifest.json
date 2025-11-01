@@ -1,6 +1,6 @@
 {
-    "name": "sosc_tuner",
-    "short_name": "sosc_tuner",
+    "name": "SoscTuner",
+    "short_name": "SoscTuner",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
