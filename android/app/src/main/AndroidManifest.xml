@@ -1,7 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- Разрешение на использование USB Host API. Оно у вас уже есть. -->
-    <uses-feature android:name="android.hardware.usb.host" />
+    <uses-feature android:name="android.hardware.usb.host"/>
 
     <application
         android:label="sosc_tuner"
@@ -18,32 +16,25 @@
 
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme"
-                />
+                android:resource="@style/NormalTheme"/>
 
-            <!-- Этот фильтр делает ваше приложение запускаемым из меню -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
 
-            <!-- ======================= ДОБАВЬТЕ ЭТОТ БЛОК ======================= -->
-            <!-- Этот фильтр "подписывает" ваше приложение на событие подключения USB -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
 
-            <!-- Эта мета-информация связывает событие с вашим файлом device_filter.xml -->
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/device_filter" />
-            <!-- ======================= КОНЕЦ БЛОКА ДЛЯ ДОБАВЛЕНИЯ ======================= -->
-
+                android:resource="@xml/device_filter"/>
         </activity>
 
         <meta-data
             android:name="flutterEmbedding"
-            android:value="2" />
+            android:value="2"/>
     </application>
 
     <queries>
