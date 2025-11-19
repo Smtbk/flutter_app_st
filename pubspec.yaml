@@ -112,7 +112,6 @@ inno_bundle:
   id: 5f0849a0-b70a-11f0-b76d-8d273a649890
   publisher: User068
   name: "SoscTuner"
-  version: "1.1.9"
   languages:
     - english
     - russian

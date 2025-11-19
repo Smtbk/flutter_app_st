@@ -3,8 +3,8 @@ class AppStrings {
   static const List<String> sfLabels812 = [
     "ELRS 50Hz, MILELRS 82Hz, MILELRS 44Hz, MILELRS 25Hz",
     "ELRS 150Hz, ELRS 100Hz Full, ELRS 50Hz, MILELRS 82Hz, MILELRS 44Hz, MILELRS 25Hz",
+    "ELRS 150Hz, ELRS 100Hz Full, ELRS 50Hz, MILELRS 82Hz",
     "MILELRS 44Hz, MILELRS 25Hz",
-    "ELRS 500Hz, ELRS 333Hz Full",
     "ELRS 250Hz",
     "ELRS 150Hz, ELRS 100Hz Full",
     "ELRS 50Hz, MILELRS 82Hz",
