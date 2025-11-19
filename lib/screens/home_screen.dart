@@ -150,14 +150,14 @@ class HomeScreen extends ConsumerWidget {
       children: [
         Text('Версия ПО: 0x${deviceState.softVersion.toRadixString(16).padLeft(4, '0')}', style: TextStyle(fontSize: 16)),
         const SizedBox(height: 16),
-        if (kDebugMode) Card(
+        Card(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               children: [
                 const Text('Установка параметров', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Row(
+                if (kDebugMode) Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('Диод'),
@@ -167,13 +167,23 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                Row(
+                if (kDebugMode) Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('Переключение полосы'),
                     Switch(
                       value: deviceState.switchBW,
                       onChanged: (value) => deviceNotifier.setRange(value),
+                    ),
+                  ],
+                ),
+                if (deviceState.softVersion >= 0x0105) Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Ключ'),
+                    Switch(
+                      value: deviceState.keyValue,
+                      onChanged: (value) => deviceNotifier.setKey(value),
                     ),
                   ],
                 ),

@@ -18,6 +18,7 @@ class DeviceState {
   final double sliderPosition;
   final bool isInitialized;
   final int softVersion;
+  final bool keyValue;
 
   const DeviceState({
     this.isLoading = false,
@@ -30,6 +31,7 @@ class DeviceState {
     this.sliderPosition = 2.0,
     this.isInitialized = false,
     this.softVersion = 0,
+    this.keyValue = false,
   });
 
   bool get isConnected => connectedPort != null;
@@ -42,6 +44,7 @@ class DeviceState {
     bool? isDevicePowerOn,
     bool? ledState,
     bool? switchBW,
+    bool? keyValue,
     double? sliderPosition,
     bool? isInitialized,
     int? softVersion,
@@ -54,6 +57,7 @@ class DeviceState {
       isDevicePowerOn: isDevicePowerOn ?? this.isDevicePowerOn,
       ledState: ledState ?? this.ledState,
       switchBW: switchBW ?? this.switchBW,
+      keyValue: keyValue ?? this.keyValue,
       sliderPosition: sliderPosition ?? this.sliderPosition,
       isInitialized: isInitialized ?? this.isInitialized,
       softVersion: softVersion ?? this.softVersion,
@@ -165,6 +169,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
             case "SOFT_VERSION":
               state = state.copyWith(softVersion: value);
               break;
+            case "KEY":
+              state = state.copyWith(keyValue: value == 3);
+              break;
           }
         } else {
           DebugLogger.instance.log('DeviceNotifier', 'Parser rejected packet: ${packet.toHexString()}');
@@ -220,6 +227,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
     await _sendCommandAndWait(CommandBuilder.buildCommand("SOFT_VERSION"));
     await Future.delayed(const Duration(milliseconds: 100));
 
+    await _sendCommandAndWait(CommandBuilder.buildCommand("KEY"));
+    await Future.delayed(const Duration(milliseconds: 100));
+
     state = state.copyWith(isInitialized: true);
     DebugLogger.instance.log('DeviceNotifier', 'Initialization sequence complete.');
   }
@@ -263,6 +273,12 @@ class DeviceNotifier extends Notifier<DeviceState> {
 
   void writeToMemory() {
     final command = CommandBuilder.buildCommand("START_CFG", value: 1, write: true);
+    _sendCommandAndWait(command);
+  }
+
+  void setKey(bool value) {
+    state = state.copyWith(keyValue: value);
+    final command = CommandBuilder.buildCommand("KEY", value: value ? 3 : 2, write: true);
     _sendCommandAndWait(command);
   }
 

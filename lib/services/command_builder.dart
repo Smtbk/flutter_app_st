@@ -25,6 +25,7 @@ class CommandBuilder {
     "SS_RATE": 0x06,
     "RANGE": 0x07,
     "USER_CODE_ID": 0x40,
+    "KEY": 0x0F,
 
     "START_CFG": 0x41,
     "CFG_DONE": 0x42,
@@ -85,6 +86,9 @@ class CommandBuilder {
         case "START_CFG":
           byteValue = 0x01;
           break;
+        case "KEY":
+          byteValue = value;
+          break;
       }
     }
 
@@ -123,6 +127,8 @@ class CommandBuilder {
         // Собираем 16-битное число из двух байт
         value = (data[1] << 8) | data[2];
         break;
+      case "KEY":
+        value = data[2];
     }
     return (regName, value);
   }
