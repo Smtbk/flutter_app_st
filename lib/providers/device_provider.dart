@@ -70,6 +70,7 @@ class DeviceNotifier extends Notifier<DeviceState> {
   late SerialServiceInterface _serialService;
   StreamSubscription? _dataSubscription;
   Timer? _periodicCheckTimer;
+  DateTime? _lastResponseTime;
 
   final List<int> _receiveBuffer = [];
 
@@ -117,7 +118,7 @@ class DeviceNotifier extends Notifier<DeviceState> {
   }
 
   void _handlePowerOff() {
-    DebugLogger.instance.log('DeviceNotifier', 'Power-off signal received.');
+    DebugLogger.instance.log('DeviceNotifier', 'Timeout power-off.');
     state = state.copyWith(
       isDevicePowerOn: false,
       isInitialized: false,
@@ -128,11 +129,6 @@ class DeviceNotifier extends Notifier<DeviceState> {
     while (true) {
       if (_receiveBuffer.isEmpty) {
         break;
-      }
-      if (_receiveBuffer[0] == 0x00) {
-        _handlePowerOff();
-        _receiveBuffer.removeAt(0);
-        continue; 
       }
 
       final startIndex = _receiveBuffer.indexOf(0xF0);
@@ -147,6 +143,7 @@ class DeviceNotifier extends Notifier<DeviceState> {
         final response = CommandBuilder.parseResponse(packet);
         
         if (response != null) {
+          _lastResponseTime = DateTime.now();
           if (!state.isDevicePowerOn) {
             DebugLogger.instance.log('DeviceNotifier', 'Device power detected. Starting initialization.');
             state = state.copyWith(isDevicePowerOn: true);
@@ -199,6 +196,14 @@ class DeviceNotifier extends Notifier<DeviceState> {
       }
       
       if (state.isConnected) {
+        if (state.isDevicePowerOn) {
+          if (_lastResponseTime != null && 
+              DateTime.now().difference(_lastResponseTime!).inSeconds >= 4) {
+            DebugLogger.instance.log('DeviceNotifier', 'No response for > 4s. Assuming power OFF.');
+            _handlePowerOff();
+          }
+        }
+
         _checkDeviceStatus();
       }
     });
