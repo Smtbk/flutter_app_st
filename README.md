@@ -30,8 +30,6 @@ flutter run --debug
 
 ### Для сборки на конкретной платформе
 
-где <platform> — windows, linux, android или web.
-
 Windows
 - Требуется: Flutter SDK, Visual Studio 2022 с компонентом "Desktop development with C++".
 - Сборка:
