@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/command_builder.dart';
 import '../services/debug_logger.dart';
 import '../services/service_interface.dart';
+import '../services/emulated_service.dart';
 
 
 @immutable
@@ -252,7 +253,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
       isDevicePowerOn: false,
       isInitialized: false,
       connectedPort: () => null,
+      availablePorts: List.empty(),
     );
+    _serialService = ref.watch(serialServiceProvider);
   }
 
   void setLed(bool value) {
@@ -293,22 +296,27 @@ class DeviceNotifier extends Notifier<DeviceState> {
     _sendCommandAndWait(command);
   }
 
-  /// Метод, вызываемый из UI для запроса устройства в вебе.
   Future<void> requestWebAppDevice() async {
-    // Получаем наш сервис через ref.read, так как нам не нужно на него подписываться.
     final service = ref.read(serialServiceProvider);
 
     try {
-      // Вызываем метод из интерфейса.
       final newDeviceHandle = await service.requestNewDevice();
       if (newDeviceHandle != null) {
-        // Если пользователь выбрал устройство, подключаемся к нему.
         await service.connectToNewDevice(newDeviceHandle);
       }
     } catch(e) {
       DebugLogger.instance.log('DeviceNotifier', 'requestWebAppDevice failed: $e');
-      // Здесь можно обновить state с сообщением об ошибке, если нужно.
     }
+  }
+
+  void emulateConnection() {
+    state = state.copyWith(
+      connectedPort: () => PortInfo(name: 'Эмуляция', address: 'emulated'),
+      isDevicePowerOn: true,
+      isInitialized: true,
+      softVersion: 0x0105,
+    );
+    _serialService = EmulatedSerialService();
   }
 }
 
