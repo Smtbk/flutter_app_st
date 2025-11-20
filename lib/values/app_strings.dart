@@ -11,7 +11,7 @@ class AppStrings {
     "ELRS 50Hz, MILELRS 82Hz",                                                            // 0x0B
     "MILELRS 44Hz",                                                                       // 0x0A
     "MILELRS 25Hz",                                                                       // 0x09
-    "MILELRS 14Hz"                                                                        // 0x08
+    "MILELRS 14Hz",                                                                       // 0x08
   ];
   static const List<String> sfLabels500 = [
     "ELRS 25Hz, ELRS 50Hz, MILELRS 44Hz",                                                 // 0x0f
