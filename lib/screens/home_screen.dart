@@ -7,10 +7,6 @@ import '../widgets/port_selection_dialog.dart';
 import '../widgets/debug_logger_view.dart';
 
 
-// const List<String> sfLabels500 = ["Mix 9/8", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10"];
-// const List<String> sfLabels812 = ["Mix 10/9/8", "Mix 10/9/8/7", "Mix 8/7", "Mix 10/9", "SF 5", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10", "SF 11"];
-
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -30,53 +26,78 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('SOSC Tuner'),
         actions: [
-          TextButton.icon(
-            onPressed: () async { // Делаем обработчик асинхронным
-              // Если уже подключены, предлагаем отключиться
-              if (deviceState.isConnected) {
-                await deviceNotifier.disconnect();
-                return;
-              }
-
-              // Если мы в вебе и нет ранее разрешенных портов,
-              // вызываем connect(null), чтобы инициировать диалог запроса нового порта.
-              if (kIsWeb && deviceState.availablePorts.isEmpty) {
-                  await deviceNotifier.connect(null); 
-                  return;
-              }
-
-              // Стандартная логика для десктопа, Android и веба (если порты уже есть)
-              if (deviceState.availablePorts.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
-                );
-                return;
-              }
-
-              // Показываем наш кастомный диалог выбора порта
-              showPortSelectionDialog(
-                context: context,
-                ports: deviceState.availablePorts,
-                onPortSelected: (port) { // onPortSelected теперь возвращает PortInfo
-                  deviceNotifier.connect(port);
+          Icon(
+            deviceState.isConnected ? Icons.usb : Icons.usb_off,
+            color: deviceState.isConnected ? Colors.green : Theme.of(context).colorScheme.onSurface,
+          ),
+          MenuAnchor(
+            childFocusNode: FocusNode(debugLabel: 'Menu Button'),
+            menuChildren: <Widget>[
+              MenuItemButton(
+                onPressed: () async {
+                  if (deviceState.isConnected) {
+                    await deviceNotifier.disconnect();
+                    return;
+                  }
+                  if (kIsWeb && deviceState.availablePorts.isEmpty) {
+                      await deviceNotifier.connect(null); 
+                      return;
+                  }
+                  if (deviceState.availablePorts.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
+                    );
+                    return;
+                  }
+                  showPortSelectionDialog(
+                    context: context,
+                    ports: deviceState.availablePorts,
+                    onPortSelected: (port) {
+                      deviceNotifier.connect(port);
+                    },
+                  );
                 },
+                trailingIcon: Icon(
+                    deviceState.isConnected ? Icons.usb_off : Icons.usb,
+                    color: deviceState.isConnected ? Theme.of(context).colorScheme.onSurface : Colors.green,
+                ),
+                child: Text(
+                    deviceState.isConnected ? 'Отключить' : deviceState.connectedPort?.name ?? 'Выбрать порт',
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                ),
+              ),
+              if (deviceState.isDevicePowerOn) MenuItemButton(
+                onPressed: () {
+                  deviceNotifier.resetState();
+                }, 
+                child: const Text('Сброс состояния'),
+              ),
+              if (kDebugMode && !deviceState.isConnected) MenuItemButton(
+                onPressed: () {
+                  deviceNotifier.emulateConnection();
+                }, 
+                child: const Text('Включить эмуляцию'),
+              ),
+            ],
+            child: Icon(Icons.more_vert, color: Theme.of(context).colorScheme.onSurface),
+            builder: (_, MenuController controller, Widget? child) {
+              return IconButton(
+                focusNode: FocusNode(debugLabel: 'Menu Button'),
+                onPressed: () {
+                  if (controller.isOpen) {
+                    controller.close();
+                  } else {
+                    controller.open();
+                  }
+                },
+                icon: const Icon(Icons.more_vert),
               );
             },
-            icon: Icon(
-              deviceState.isConnected ? Icons.usb : Icons.usb_off,
-              color: deviceState.isConnected ? Colors.green : Theme.of(context).colorScheme.onSurface,
-            ),
-            label: Text(
-              deviceState.isConnected 
-                ? 'Отключить' 
-                : deviceState.connectedPort?.name ?? 'Не подключено',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            ),
           ),
         ],
       ),
       body: Column(
-        children: [ 
+        children: [
           Expanded(
             flex: 3, // Основной контент занимает 3/4 экрана
             child: Center(
@@ -145,96 +166,99 @@ class HomeScreen extends ConsumerWidget {
       );
     }
     
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text('Версия ПО: 0x${deviceState.softVersion.toRadixString(16).padLeft(4, '0')}', style: TextStyle(fontSize: 16)),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                const Text('Установка параметров', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                if (kDebugMode) Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Диод'),
-                    Switch(
-                      value: deviceState.ledState,
-                      onChanged: (value) => deviceNotifier.setLed(value),
-                    ),
-                  ],
-                ),
-                if (kDebugMode) Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Переключение полосы'),
-                    Switch(
-                      value: deviceState.switchBW,
-                      onChanged: (value) => deviceNotifier.setRange(value),
-                    ),
-                  ],
-                ),
-                if (deviceState.softVersion >= 0x0105) Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Ключ'),
-                    Switch(
-                      value: deviceState.keyValue,
-                      onChanged: (value) => deviceNotifier.setKey(value),
-                    ),
-                  ],
-                ),
-              ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 16.0), 
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text('Версия ПО: 0x${deviceState.softVersion.toRadixString(16).padLeft(4, '0')}', style: TextStyle(fontSize: 16)),
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                children: [
+                  const Text('Установка параметров', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  if (kDebugMode) Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Диод'),
+                      Switch(
+                        value: deviceState.ledState,
+                        onChanged: (value) => deviceNotifier.setLed(value),
+                      ),
+                    ],
+                  ),
+                  if (kDebugMode) Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Переключение полосы'),
+                      Switch(
+                        value: deviceState.switchBW,
+                        onChanged: (value) => deviceNotifier.setRange(value),
+                      ),
+                    ],
+                  ),
+                  if (deviceState.softVersion >= 0x0105) Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Ключ'),
+                      Switch(
+                        value: deviceState.keyValue,
+                        onChanged: (value) => deviceNotifier.setKey(value),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 24),
+          const SizedBox(height: 24),
 
-        // Лейбл для слайдера
-        SizedBox(
-          height: 96,
-          child: Center(
-            child: Text(
-              sliderLabels[sliderIndex],
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          // Лейбл для слайдера
+          SizedBox(
+            height: 96,
+            child: Center(
+              child: Text(
+                sliderLabels[sliderIndex],
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
-        ),
 
-        // Слайдер
-        Slider(
-          year2023: false,
-          value: deviceState.sliderPosition.clamp(sliderMin, sliderMax),
-          min: sliderMin,
-          max: sliderMax,
-          divisions: sliderDivisions > 0 ? sliderDivisions : null, // divisions must be > 0
-          label: sliderLabels[sliderIndex],
-          onChanged: (value) {
-            deviceNotifier.updateSliderPosition(value);
-          },
-          onChangeEnd: (value) {
-            // Это аналог `onValueChangeFinished`
-            deviceNotifier.setSsRate(value.round());
-          },
-        ),
+          // Слайдер
+          Slider(
+            year2023: false,
+            value: deviceState.sliderPosition.clamp(sliderMin, sliderMax),
+            min: sliderMin,
+            max: sliderMax,
+            divisions: sliderDivisions > 0 ? sliderDivisions : null, // divisions must be > 0
+            label: sliderLabels[sliderIndex],
+            onChanged: (value) {
+              deviceNotifier.updateSliderPosition(value);
+            },
+            onChangeEnd: (value) {
+              // Это аналог `onValueChangeFinished`
+              deviceNotifier.setSsRate(value.round());
+            },
+          ),
 
-        const SizedBox(height: 16),
-        
-        // Кнопка сохранения
-        ElevatedButton(
-          onPressed: () {
-            deviceNotifier.writeToMemory();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Значения регистров сохранены!')),
-            );
-          },
-          child: const Text('Сохранить'),
-        ),
-      ],
+          const SizedBox(height: 16),
+          
+          // Кнопка сохранения
+          ElevatedButton(
+            onPressed: () {
+              deviceNotifier.writeToMemory();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Значения регистров сохранены!')),
+              );
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
     );
   }
 }
