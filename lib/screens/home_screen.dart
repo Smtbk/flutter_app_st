@@ -7,10 +7,6 @@ import '../widgets/port_selection_dialog.dart';
 import '../widgets/debug_logger_view.dart';
 
 
-// const List<String> sfLabels500 = ["Mix 9/8", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10"];
-// const List<String> sfLabels812 = ["Mix 10/9/8", "Mix 10/9/8/7", "Mix 8/7", "Mix 10/9", "SF 5", "SF 6", "SF 7", "SF 8", "SF 9", "SF 10", "SF 11"];
-
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -31,21 +27,17 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('SOSC Tuner'),
         actions: [
           TextButton.icon(
-            onPressed: () async { // Делаем обработчик асинхронным
-              // Если уже подключены, предлагаем отключиться
+            onPressed: () async {
               if (deviceState.isConnected) {
                 await deviceNotifier.disconnect();
                 return;
               }
 
-              // Если мы в вебе и нет ранее разрешенных портов,
-              // вызываем connect(null), чтобы инициировать диалог запроса нового порта.
               if (kIsWeb && deviceState.availablePorts.isEmpty) {
                   await deviceNotifier.connect(null); 
                   return;
               }
 
-              // Стандартная логика для десктопа, Android и веба (если порты уже есть)
               if (deviceState.availablePorts.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
@@ -72,6 +64,35 @@ class HomeScreen extends ConsumerWidget {
                 : deviceState.connectedPort?.name ?? 'Не подключено',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
+          ),
+          if (deviceState.isConnected) MenuAnchor(
+            childFocusNode: FocusNode(debugLabel: 'Menu Button'),
+            menuChildren: <Widget>[
+              MenuItemButton( 
+                onPressed: () {
+                  deviceNotifier.resetState();
+                }, 
+                child: const Text('Сброс состояния'),
+              ),
+              if (kDebugMode) MenuItemButton(
+                onPressed: () {}, 
+                child: const Text('Включить эмуляцию'),
+              ),
+            ],
+            child: Icon(Icons.more_vert, color: Theme.of(context).colorScheme.onSurface),
+            builder: (_, MenuController controller, Widget? child) {
+              return IconButton(
+                focusNode: FocusNode(debugLabel: 'Menu Button'),
+                onPressed: () {
+                  if (controller.isOpen) {
+                    controller.close();
+                  } else {
+                    controller.open();
+                  }
+                },
+                icon: const Icon(Icons.more_vert),
+              );
+            },
           ),
         ],
       ),

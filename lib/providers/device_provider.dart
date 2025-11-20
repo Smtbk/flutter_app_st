@@ -276,6 +276,12 @@ class DeviceNotifier extends Notifier<DeviceState> {
     state = state.copyWith(sliderPosition: newPosition);
   }
 
+  void resetState() {
+    final command = CommandBuilder.buildCommand("SS_RATE", value: 2, write: true);
+    _sendCommandAndWait(command);
+    updateSliderPosition(2.0);
+  }
+
   void writeToMemory() {
     final command = CommandBuilder.buildCommand("START_CFG", value: 1, write: true);
     _sendCommandAndWait(command);
