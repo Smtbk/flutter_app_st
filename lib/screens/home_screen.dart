@@ -177,6 +177,7 @@ class HomeScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Установка параметров', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -210,6 +211,25 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  if (!deviceState.switchBW) Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Тип сигнала:'),
+                      RadioGroup<int> (
+                        groupValue: deviceState.signalType,
+                        onChanged:  (value) => deviceNotifier.setSsType(value ?? 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ListTile(title: Text('Пила вверх'), leading: Radio<int>(value: 0)),
+                            ListTile(title: Text('Пила вниз'), leading: Radio<int>(value: 1)),
+                            ListTile(title: Text('Треугольник'), leading: Radio<int>(value: 2)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
                 ],
               ),
             ),

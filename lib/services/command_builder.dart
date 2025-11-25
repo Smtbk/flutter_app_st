@@ -22,12 +22,13 @@ class CommandBuilder {
   // Адреса регистров
   static final Map<String, int> _registryAddresses = {
     "USER_LED": 0x00,
+    "SS_TYPE": 0x05,
     "SS_RATE": 0x06,
     "RANGE": 0x07,
-    "USER_CODE_ID": 0x40,
     "KEY": 0x0F,
-
     "START_CFG": 0x41,
+    
+    "USER_CODE_ID": 0x40,
     "CFG_DONE": 0x42,
     "WR_DONE": 0x46,
     "SET_EE_CFG": 0x47,
@@ -60,20 +61,16 @@ class CommandBuilder {
     return crc ^ _CRC_XOR_OUT;
   }
 
-  /// Создает 4-байтовую команду.
   static Uint8List? buildCommand(String regName, {int value = 0, bool write = false}) {
     final int? baseAddress = _registryAddresses[regName];
     if (baseAddress == null) return null;
 
     final int address = write ? baseAddress : baseAddress | _READ_FLAG;
-    _registryAddress = regName; // Сохраняем имя последнего запрошенного регистра
+    _registryAddress = regName;
     int byteValue = 0;
 
     if (write) {
       switch (regName) {
-        case "USER_LED":
-          byteValue = value;
-          break;
         case "SS_RATE":
           final Map<int, int> values = _boundWithNumber == 0 ? _valuesBW0 : _valuesBW1;
           if (!values.containsKey(value)) return null;
@@ -86,7 +83,7 @@ class CommandBuilder {
         case "START_CFG":
           byteValue = 0x01;
           break;
-        case "KEY":
+        default:
           byteValue = value;
           break;
       }
@@ -94,41 +91,37 @@ class CommandBuilder {
 
     final data = Uint8List.fromList([
       address,
-      0x00, // Старший байт
-      byteValue, // Младший байт
+      0x00,
+      byteValue,
     ]);
 
     final crc = _calculateCrc(data);
     return Uint8List.fromList([data[0], data[1], data[2], crc]);
   }
 
-  /// Парсит 4-байтовый ответ от устройства.
   static CommandResponse? parseResponse(Uint8List data) {
     if (data.length < 4) return null;
 
     final crc = _calculateCrc(data.sublist(0, 3));
     if (crc != data[3]) return null;
 
-    final regName = _registryAddress; // Используем имя последнего запрошенного регистра
+    final regName = _registryAddress;
     int value = 0;
     switch (regName) {
-      case "USER_LED":
-        value = data[2];
-        break;
       case "SS_RATE":
         final values = _boundWithNumber == 0 ? _sliderBW0 : _sliderBW1;
-        value = values[data[2]] ?? 5; // Значение по умолчанию
+        value = values[data[2]] ?? 5;
         break;
       case "RANGE":
         value = (data[2] == 0x09) ? 1 : 0;
         _boundWithNumber = value;
         break;
       case "SOFT_VERSION":
-        // Собираем 16-битное число из двух байт
         value = (data[1] << 8) | data[2];
         break;
-      case "KEY":
+      default:
         value = data[2];
+        break;
     }
     return (regName, value);
   }

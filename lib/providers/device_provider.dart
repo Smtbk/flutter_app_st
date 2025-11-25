@@ -20,6 +20,7 @@ class DeviceState {
   final bool isInitialized;
   final int softVersion;
   final bool keyValue;
+  final int signalType;
 
   const DeviceState({
     this.isLoading = false,
@@ -33,6 +34,7 @@ class DeviceState {
     this.isInitialized = false,
     this.softVersion = 0,
     this.keyValue = false,
+    this.signalType = 2,
   });
 
   bool get isConnected => connectedPort != null;
@@ -49,6 +51,7 @@ class DeviceState {
     double? sliderPosition,
     bool? isInitialized,
     int? softVersion,
+    int? signalType,
   }) {
     return DeviceState(
       isLoading: isLoading ?? this.isLoading,
@@ -62,6 +65,7 @@ class DeviceState {
       sliderPosition: sliderPosition ?? this.sliderPosition,
       isInitialized: isInitialized ?? this.isInitialized,
       softVersion: softVersion ?? this.softVersion,
+      signalType: signalType ?? this.signalType,
     );
   }
 }
@@ -170,6 +174,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
             case "KEY":
               state = state.copyWith(keyValue: value == 3);
               break;
+            case "SS_TYPE":
+              state = state.copyWith(signalType: value);
+              break;
           }
         } else {
           DebugLogger.instance.log('DeviceNotifier', 'Parser rejected packet: ${packet.toHexString()}');
@@ -227,6 +234,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
     await _sendCommandAndWait(CommandBuilder.buildCommand("SS_RATE"));
     await Future.delayed(const Duration(milliseconds: 100));
 
+    await _sendCommandAndWait(CommandBuilder.buildCommand("SS_TYPE"));
+    await Future.delayed(const Duration(milliseconds: 100));
+
     await _sendCommandAndWait(CommandBuilder.buildCommand("USER_LED"));
     await Future.delayed(const Duration(milliseconds: 100));
 
@@ -272,6 +282,12 @@ class DeviceNotifier extends Notifier<DeviceState> {
 
   void setSsRate(int value) {
     final command = CommandBuilder.buildCommand("SS_RATE", value: value, write: true);
+    _sendCommandAndWait(command);
+  }
+
+  void setSsType(int value) {
+    state = state.copyWith(signalType: value);
+    final command = CommandBuilder.buildCommand("SS_TYPE", value: value, write: true);
     _sendCommandAndWait(command);
   }
   

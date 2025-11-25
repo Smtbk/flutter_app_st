@@ -1,5 +1,5 @@
 class AppStrings {
-  AppStrings._(); 
+  AppStrings._();
   static const List<String> sfLabels812 = [
     "ELRS 50Hz\nMILELRS 82Hz, 44Hz, 25Hz",                    // 0x05
     "ELRS 150Hz, 100Hz Full, 50Hz\nMILELRS 82Hz, 44Hz, 25Hz", // 0x06
