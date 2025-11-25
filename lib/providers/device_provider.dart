@@ -296,9 +296,10 @@ class DeviceNotifier extends Notifier<DeviceState> {
   }
 
   void resetState() {
-    final command = CommandBuilder.buildCommand("SS_RATE", value: 2, write: true);
-    _sendCommandAndWait(command);
+    setSsRate(2);
     updateSliderPosition(2.0);
+    setSsType(2);
+    writeToMemory();
   }
 
   void writeToMemory() {

@@ -5,6 +5,7 @@ import '../values/app_strings.dart';
 import '../providers/device_provider.dart';
 import '../widgets/port_selection_dialog.dart';
 import '../widgets/debug_logger_view.dart';
+import '../utils/ui_utils.dart';
 
 
 class HomeScreen extends ConsumerWidget {
@@ -44,9 +45,7 @@ class HomeScreen extends ConsumerWidget {
                       return;
                   }
                   if (deviceState.availablePorts.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Устройства не найдены. Подключите кабель.')),
-                    );
+                    context.showAppMessage('Устройства не найдены. Подключите кабель.');
                     return;
                   }
                   showPortSelectionDialog(
@@ -69,7 +68,8 @@ class HomeScreen extends ConsumerWidget {
               if (deviceState.isDevicePowerOn) MenuItemButton(
                 onPressed: () {
                   deviceNotifier.resetState();
-                }, 
+                  context.showAppMessage('Значения регистров сохранены!');
+                },
                 child: const Text('Сброс состояния'),
               ),
               if (kDebugMode && !deviceState.isConnected) MenuItemButton(
@@ -221,10 +221,10 @@ class HomeScreen extends ConsumerWidget {
                         onChanged:  (value) => deviceNotifier.setSsType(value ?? 2),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ListTile(title: Text('Пила вверх'), leading: Radio<int>(value: 0)),
-                            ListTile(title: Text('Пила вниз'), leading: Radio<int>(value: 1)),
-                            ListTile(title: Text('Треугольник'), leading: Radio<int>(value: 2)),
+                          children: <Widget>[
+                            RadioListTile<int>(title: Text('Пила вверх'), value: 0),
+                            RadioListTile<int>(title: Text('Пила вниз'), value: 1),
+                            RadioListTile<int>(title: Text('Треугольник'), value: 2),
                           ],
                         ),
                       ),
@@ -260,7 +260,6 @@ class HomeScreen extends ConsumerWidget {
               deviceNotifier.updateSliderPosition(value);
             },
             onChangeEnd: (value) {
-              // Это аналог `onValueChangeFinished`
               deviceNotifier.setSsRate(value.round());
             },
           ),
@@ -271,9 +270,7 @@ class HomeScreen extends ConsumerWidget {
           ElevatedButton(
             onPressed: () {
               deviceNotifier.writeToMemory();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Значения регистров сохранены!')),
-              );
+              context.showAppMessage('Значения регистров сохранены!');
             },
             child: const Text('Сохранить'),
           ),
