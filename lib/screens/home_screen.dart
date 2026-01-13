@@ -201,7 +201,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (deviceState.softVersion >= 0x0105) Row(
+                  if (kDebugMode) if (deviceState.softVersion >= 0x0105) Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Ключ'),
