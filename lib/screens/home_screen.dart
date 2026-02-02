@@ -194,7 +194,8 @@ class HomeScreen extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Переключение полосы'),
+                      if (deviceState.switchBW) const Text('Текущая полоса (500 кГц)'),
+                      if (!deviceState.switchBW) const Text('Текущая полоса (812 кГц)'),
                       Switch(
                         value: deviceState.switchBW,
                         onChanged: (value) => deviceNotifier.setRange(value),
@@ -212,7 +213,7 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  if (!deviceState.switchBW) Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('Тип сигнала:'),
