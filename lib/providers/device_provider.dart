@@ -16,6 +16,7 @@ class DeviceState {
   final bool isDevicePowerOn;
   final bool ledState;
   final bool switchBW;
+  final bool newBoard;
   final double sliderPosition;
   final bool isInitialized;
   final int softVersion;
@@ -30,6 +31,7 @@ class DeviceState {
     this.isDevicePowerOn = false,
     this.ledState = false,
     this.switchBW = false,
+    this.newBoard = false,
     this.sliderPosition = 2.0,
     this.isInitialized = false,
     this.softVersion = 0,
@@ -47,6 +49,7 @@ class DeviceState {
     bool? isDevicePowerOn,
     bool? ledState,
     bool? switchBW,
+    bool? newBoard,
     bool? keyValue,
     double? sliderPosition,
     bool? isInitialized,
@@ -61,6 +64,7 @@ class DeviceState {
       isDevicePowerOn: isDevicePowerOn ?? this.isDevicePowerOn,
       ledState: ledState ?? this.ledState,
       switchBW: switchBW ?? this.switchBW,
+      newBoard: newBoard ?? this.newBoard,
       keyValue: keyValue ?? this.keyValue,
       sliderPosition: sliderPosition ?? this.sliderPosition,
       isInitialized: isInitialized ?? this.isInitialized,
@@ -168,6 +172,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
             case "RANGE":
               state = state.copyWith(switchBW: value == 1);
               break;
+            case "USER_CODE_ID":
+              state = state.copyWith(newBoard: value == 1);
+              break;
             case "SOFT_VERSION":
               state = state.copyWith(softVersion: value);
               break;
@@ -229,6 +236,9 @@ class DeviceNotifier extends Notifier<DeviceState> {
     state = state.copyWith(isInitialized: false);
 
     await _sendCommandAndWait(CommandBuilder.buildCommand("RANGE"));
+    await Future.delayed(const Duration(milliseconds: 100));
+
+    await _sendCommandAndWait(CommandBuilder.buildCommand("USER_CODE_ID"));
     await Future.delayed(const Duration(milliseconds: 100));
 
     await _sendCommandAndWait(CommandBuilder.buildCommand("SS_RATE"));
@@ -332,6 +342,7 @@ class DeviceNotifier extends Notifier<DeviceState> {
       isDevicePowerOn: true,
       isInitialized: true,
       softVersion: 0x0105,
+      newBoard: false,
     );
     _serialService = EmulatedSerialService();
   }

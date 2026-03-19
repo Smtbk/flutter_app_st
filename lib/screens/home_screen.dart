@@ -17,7 +17,9 @@ class HomeScreen extends ConsumerWidget {
     final deviceNotifier = ref.read(deviceProvider.notifier);
 
     final bool is500kHz = deviceState.switchBW;
-    final double sliderMin = (!is500kHz && deviceState.softVersion < 0x0105) ? 2.0 : 0.0;
+    double sliderMin = 0.0;
+    if (is500kHz) { if (!deviceState.newBoard) sliderMin = 1.0; }
+    else { if (deviceState.softVersion < 0x0105) sliderMin = 2.0; }
     final double sliderMax = is500kHz ? 6.0 : 10.0;
     final int sliderDivisions = (sliderMax - sliderMin).toInt();
     final List<String> sliderLabels = is500kHz ? AppStrings.sfLabels500 : AppStrings.sfLabels812;

@@ -119,6 +119,9 @@ class CommandBuilder {
       case "SOFT_VERSION":
         value = (data[1] << 8) | data[2];
         break;
+      case "USER_CODE_ID":
+        value = ((data[1] << 8) | data[2]) == 0xFAAA ? 1 : 0;
+        break;
       default:
         value = data[2];
         break;
