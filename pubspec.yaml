@@ -29,7 +29,7 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
-  inno_bundle: ^0.11.2
+  msix: ^3.16.13
 
 flutter_launcher_icons:
   android: true
@@ -43,10 +43,9 @@ flutter:
   uses-material-design: true
   generate: true
 
-inno_bundle:
-  id: 5f0849a0-b70a-11f0-b76d-8d273a649890
-  publisher: User068
-  name: "SoscTuner"
-  languages:
-    - english
-    - russian
+msix_config:
+  display_name: SoscTuner
+  publisher_display_name: Cyclone.User068
+  identity_name: cyclone.user068.flutterapp
+  logo_path: "assets/icons/interference.png"
+  languages: en-us, ru-ru
