@@ -2,14 +2,19 @@ stages:
   - build
   - release
 
+variables:
+  GIT_STRATEGY: fetch
+
 android-build:
-  image: ghcr.io/cirruslabs/flutter:stable  # готовый образ с Flutter + Android SDK
+  image: ghcr.io/cirruslabs/flutter:stable
   stage: build
   rules:
-    - if: $CI_COMMIT_TAG  # запускается только по тегам
+    - if: $CI_COMMIT_TAG
   script:
+    - VERSION=${CI_COMMIT_TAG#v}          # убираем "v"
+    - sed -i "s/version: .*/version: $VERSION+1/" pubspec.yaml   # обновляем pubspec
     - flutter pub get
-    - flutter build apk --release --build-name ${CI_COMMIT_TAG#v} --build-number $CI_PIPELINE_ID
+    - flutter build apk --release --build-name $VERSION --build-number $CI_PIPELINE_ID
     - mkdir -p build/apk
     - cp build/app/outputs/flutter-apk/app-release.apk build/apk/app-$CI_COMMIT_TAG.apk
   artifacts:
@@ -20,26 +25,27 @@ android-build:
 windows-build:
   stage: build
   tags:
-    - windows  # твой Windows-раннер
+    - windows
   rules:
     - if: $CI_COMMIT_TAG
-  before_script:
-    - choco install flutter -y --no-progress  # если Flutter не предустановлен (можно убрать)
-    - refreshenv
-    - flutter config --enable-windows-desktop
   script:
+    - $VERSION = $env:CI_COMMIT_TAG -replace '^v',''
+    - (Get-Content pubspec.yaml) -replace 'version:\s*.*', "version: $VERSION+1" | Set-Content pubspec.yaml   # обновляем pubspec
+    - (Get-Content installer.iss) -replace '#define MyAppVersion ".*"', "#define MyAppVersion `"$VERSION`"" | Set-Content installer.iss   # обновляем .iss
+    - flutter config --enable-windows-desktop
     - flutter pub get
-    - $tag = $env:CI_COMMIT_TAG -replace '^v',''
-    - $version = "$tag.0"  # MSIX требует формат a.b.c.d
-    - dart run msix:create --release --version $version --output-name "app-$env:CI_COMMIT_TAG" --output-path build/msix
+    - flutter build windows --release --build-name $VERSION
+    - '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\installer.iss'
+    - mkdir -p build/installer
+    - Copy-Item "build\windows\installer\SoscTuner-Setup-*-x64.exe" "build/installer/SoscTuner-Setup-$VERSION-x64.exe"   # под твоё OutputBaseFilename
   artifacts:
     paths:
-      - build/msix/app-*.msix
+      - build/installer/app-*-setup.exe
     expire_in: 30 days
 
 create-release:
   stage: release
-  image: registry.gitlab.com/gitlab-org/cli:latest
+  image: alpine:latest
   needs:
     - job: android-build
       artifacts: true
@@ -47,16 +53,21 @@ create-release:
       artifacts: true
   rules:
     - if: $CI_COMMIT_TAG
-  release:
-    tag_name: $CI_COMMIT_TAG
-    name: "Релиз $CI_COMMIT_TAG"
-    description: |
-      Автоматическая сборка из тега $CI_COMMIT_TAG
-      
-      APK и MSIX готовы к скачиванию.
-    assets:
-      links:
-        - name: "Android APK"
-          filepath: "build/apk/app-$CI_COMMIT_TAG.apk"
-        - name: "Windows MSIX"
-          filepath: "build/msix/app-$CI_COMMIT_TAG.msix"
+  script:
+    - apk add --no-cache curl
+    - |
+      curl --fail-with-body -X POST \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        --header "Content-Type: application/json" \
+        -d '{
+          "name": "Релиз '"$CI_COMMIT_TAG"'",
+          "tag_name": "'"$CI_COMMIT_TAG"'",
+          "description": "Автоматическая сборка по тегу '"$CI_COMMIT_TAG"'\n\n• APK\n• Windows Installer (Inno Setup)",
+          "assets": {
+            "links": [
+              {"name": "Android APK", "url": "'"$CI_API_V4_URL"'/projects/'"$CI_PROJECT_ID"'/releases/'"$CI_COMMIT_TAG"'/downloads?filepath=build/apk/app-'"$CI_COMMIT_TAG"'.apk"},
+              {"name": "Windows Installer (.exe)", "url": "'"$CI_API_V4_URL"'/projects/'"$CI_PROJECT_ID"'/releases/'"$CI_COMMIT_TAG"'/downloads?filepath=build/installer/app-'"${CI_COMMIT_TAG#v}"'-setup.exe"}
+            ]
+          }
+        }' \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases"
