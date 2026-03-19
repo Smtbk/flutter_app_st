@@ -1,0 +1,59 @@
+stages:
+  - build
+  - release
+
+android-build:
+  image: ghcr.io/cirruslabs/flutter:stable  # готовый образ с Flutter + Android SDK
+  stage: build
+  rules:
+    - if: $CI_COMMIT_TAG  # запускается только по тегам
+  script:
+    - flutter pub get
+    - flutter build apk --release --build-name ${CI_COMMIT_TAG#v} --build-number $CI_PIPELINE_ID
+    - mkdir -p build/apk
+    - cp build/app/outputs/flutter-apk/app-release.apk build/apk/app-$CI_COMMIT_TAG.apk
+  artifacts:
+    paths:
+      - build/apk/app-$CI_COMMIT_TAG.apk
+    expire_in: 30 days
+
+windows-build:
+  stage: build
+  tags:
+    - windows  # твой Windows-раннер
+  rules:
+    - if: $CI_COMMIT_TAG
+  before_script:
+    - choco install flutter -y --no-progress  # если Flutter не предустановлен (можно убрать)
+    - refreshenv
+    - flutter config --enable-windows-desktop
+  script:
+    - flutter pub get
+    - $tag = $env:CI_COMMIT_TAG -replace '^v',''
+    - $version = "$tag.0"  # MSIX требует формат a.b.c.d
+    - dart run msix:create --release --version $version --output-name "app-$env:CI_COMMIT_TAG" --output-path build/msix
+  artifacts:
+    paths:
+      - build/msix/app-*.msix
+    expire_in: 30 days
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  needs:
+    - job: android-build
+      artifacts: true
+    - job: windows-build
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "Релиз $CI_COMMIT_TAG"
+    description: "Автоматическая сборка из тега $CI_COMMIT_TAG\n\nAPK и MSIX готовы к скачиванию."
+    assets:
+      links:
+        - name: "Android APK (установщик)"
+          filepath: "build/apk/app-$CI_COMMIT_TAG.apk"
+        - name: "Windows MSIX (установщик)"
+          filepath: "build/msix/app-$CI_COMMIT_TAG.msix"
