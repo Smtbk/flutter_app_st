@@ -3,7 +3,7 @@ description: "Flutter application for controlling the jammer board"
 
 publish_to: "none"
 
-version: 1.1.12+1
+version: 1.1.13+1
 
 environment:
   sdk: ^3.9.2
