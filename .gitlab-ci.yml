@@ -37,9 +37,9 @@ windows-build:
       - build/msix/app-*.msix
     expire_in: 30 days
 
-release:
+create-release:               # ← новое имя job (любое, кроме release)
   stage: release
-  image: registry.gitlab.com/gitlab-org/cli:latest
+  image: registry.gitlab.com/gitlab-org/cli:latest   # или alpine:latest + curl
   needs:
     - job: android-build
       artifacts: true
@@ -47,13 +47,16 @@ release:
       artifacts: true
   rules:
     - if: $CI_COMMIT_TAG
-  release:
+  release:                    # ← здесь правильно!
     tag_name: $CI_COMMIT_TAG
     name: "Релиз $CI_COMMIT_TAG"
-    description: "Автоматическая сборка из тега $CI_COMMIT_TAG\n\nAPK и MSIX готовы к скачиванию."
+    description: |
+      Автоматическая сборка из тега $CI_COMMIT_TAG
+      
+      APK и MSIX готовы к скачиванию.
     assets:
       links:
-        - name: "Android APK (установщик)"
+        - name: "Android APK"
           filepath: "build/apk/app-$CI_COMMIT_TAG.apk"
-        - name: "Windows MSIX (установщик)"
+        - name: "Windows MSIX"
           filepath: "build/msix/app-$CI_COMMIT_TAG.msix"
