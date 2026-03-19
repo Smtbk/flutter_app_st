@@ -37,9 +37,9 @@ windows-build:
       - build/msix/app-*.msix
     expire_in: 30 days
 
-create-release:               # ← новое имя job (любое, кроме release)
+create-release:
   stage: release
-  image: registry.gitlab.com/gitlab-org/cli:latest   # или alpine:latest + curl
+  image: registry.gitlab.com/gitlab-org/cli:latest
   needs:
     - job: android-build
       artifacts: true
@@ -47,7 +47,7 @@ create-release:               # ← новое имя job (любое, кром�
       artifacts: true
   rules:
     - if: $CI_COMMIT_TAG
-  release:                    # ← здесь правильно!
+  release:
     tag_name: $CI_COMMIT_TAG
     name: "Релиз $CI_COMMIT_TAG"
     description: |
