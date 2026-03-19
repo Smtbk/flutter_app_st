@@ -43,14 +43,6 @@ flutter:
   uses-material-design: true
   generate: true
 
-msix_config:
-  display_name: SoscTuner
-  publisher_display_name: Cyclone.User068
-  identity_name: cyclone.user068.flutterapp
-  logo_path: "assets/icons/interference.png"
-  languages: en-us, ru-ru
-  install_certificate: false
-
 inno_bundle:
   id: 2e4e5740-23a8-11f1-b635-c9ef342d1417
   publisher: User068
