@@ -13,9 +13,8 @@ import '../services/debug_logger.dart';
 
 class BindPhraseNotifier extends Notifier<String> {
   @override
-  String build() => ''; // Начальное состояние — пустая строка
+  String build() => '';
 
-  // Метод для обновления текста из UI
   void updatePhrase(String text) {
     state = text;
   }
@@ -116,7 +115,7 @@ class HomeScreen extends ConsumerWidget {
       body: Column(
         children: [
           Expanded(
-            flex: 3, // Основной контент занимает 3/4 экрана
+            flex: 3,
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
