@@ -1,12 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
 import '../values/app_strings.dart';
 import '../providers/device_provider.dart';
 import '../widgets/port_selection_dialog.dart';
 import '../widgets/debug_logger_view.dart';
 import '../utils/ui_utils.dart';
+import '../services/debug_logger.dart';
 
+
+class BindPhraseNotifier extends Notifier<String> {
+  @override
+  String build() => ''; // Начальное состояние — пустая строка
+
+  // Метод для обновления текста из UI
+  void updatePhrase(String text) {
+    state = text;
+  }
+}
+
+final bindPhraseProvider = NotifierProvider<BindPhraseNotifier, String>(BindPhraseNotifier.new);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -105,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: _buildContent(context, deviceState, deviceNotifier, sliderMin, sliderMax, sliderDivisions, sliderLabels, sliderIndex),
+                child: _buildContent(context, ref, deviceState, deviceNotifier, sliderMin, sliderMax, sliderDivisions, sliderLabels, sliderIndex),
               ),
             ),
           ),
@@ -125,6 +142,7 @@ class HomeScreen extends ConsumerWidget {
   // Вспомогательный метод для построения основного контента, чтобы не загромождать build.
   Widget _buildContent(
       BuildContext context,
+      WidgetRef ref,
       DeviceState deviceState,
       DeviceNotifier deviceNotifier,
       double sliderMin,
@@ -166,6 +184,17 @@ class HomeScreen extends ConsumerWidget {
           const CircularProgressIndicator(),
         ],
       );
+    }
+
+    final bindPhrase = ref.watch(bindPhraseProvider);
+
+    List<int>? bindBytes;
+    bool invertIQ = false;
+
+    if (bindPhrase.isNotEmpty) {
+      String fullText = '-DMY_BINDING_PHRASE="$bindPhrase"';
+      bindBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
+      invertIQ = (bindBytes[5] & 0x01) == 1;
     }
     
     return SingleChildScrollView(
@@ -266,6 +295,30 @@ class HomeScreen extends ConsumerWidget {
               deviceNotifier.setSsRate(value.round());
             },
           ),
+
+          const SizedBox(height: 16),
+
+          TextField(
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(), 
+              labelText: 'Бинд-фраза',    
+              hintText: 'Введите бинд-фразу',
+              prefixIcon: Icon(Icons.key), 
+            ),
+            onChanged: (text) {
+              ref.read(bindPhraseProvider.notifier).updatePhrase(text);
+              
+              String fullText = '-DMY_BINDING_PHRASE="$text"';
+              var tempBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
+              DebugLogger.instance.log('HomeScreen', 'Бинд-фраза: $tempBytes');
+              DebugLogger.instance.log('HomeScreen', 'Пила (инверсия): ${(tempBytes[5] & 0x01) == 1}');
+            },
+          ),
+
+          const SizedBox(height: 16),
+
+          Text('Бинд-фраза: ${bindBytes ?? 'не задано'}'),
+          if (invertIQ) const Text('Пила вниз') else const Text('Пила вверх'),
 
           const SizedBox(height: 16),
           
