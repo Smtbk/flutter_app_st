@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
-import 'dart:async';
-import 'dart:io';
 import 'package:crypto/crypto.dart';
 import '../values/app_strings.dart';
 import '../providers/device_provider.dart';
@@ -307,7 +305,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             onChanged: (text) {
               ref.read(bindPhraseProvider.notifier).updatePhrase(text);
-              
+
               String fullText = '-DMY_BINDING_PHRASE="$text"';
               var tempBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
               DebugLogger.instance.log('HomeScreen', 'Бинд-фраза: $tempBytes');
