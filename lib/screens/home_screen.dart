@@ -191,7 +191,7 @@ class HomeScreen extends ConsumerWidget {
     if (bindPhrase.isNotEmpty) {
       String fullText = '-DMY_BINDING_PHRASE="$bindPhrase"';
       bindBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
-      invertIQ = (bindBytes[5] & 0x01) == 1;
+      invertIQ = (bindBytes[5] & 0x01) == 0;
     }
     
     return SingleChildScrollView(
@@ -308,7 +308,7 @@ class HomeScreen extends ConsumerWidget {
               String fullText = '-DMY_BINDING_PHRASE="$text"';
               var tempBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
               DebugLogger.instance.log('HomeScreen', 'Бинд-фраза: $tempBytes');
-              DebugLogger.instance.log('HomeScreen', 'Пила (инверсия): ${(tempBytes[5] & 0x01) == 1}');
+              DebugLogger.instance.log('HomeScreen', 'Пила (инверсия): ${(tempBytes[5] & 0x01) == 0}');
             },
           ),
 

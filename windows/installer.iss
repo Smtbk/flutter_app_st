@@ -1,5 +1,5 @@
 #define MyAppName "SoscTuner"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.14"
 #define MyAppExeName "SoscTuner.exe"
 
 [Setup]
