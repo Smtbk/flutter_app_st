@@ -191,7 +191,7 @@ class HomeScreen extends ConsumerWidget {
     if (bindPhrase.isNotEmpty) {
       String fullText = '-DMY_BINDING_PHRASE="$bindPhrase"';
       bindBytes = md5.convert(utf8.encode(fullText)).bytes.take(6).toList();
-      invertIQ = (bindBytes[5] & 0x01) == 0;
+      invertIQ = (bindBytes[5] & 0x01) == 1;
     }
     
     return SingleChildScrollView(
